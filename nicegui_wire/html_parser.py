@@ -110,23 +110,25 @@ def parse_bootstrap(html: str) -> BootstrapConfig:
     script_body = None
     for m in _SCRIPT_RE.finditer(html):
         body = m.group(1)
-        if "createApp" in body and "parseElements" in body:
+        if "createApp" in body:
             script_body = body
             break
     if script_body is None:
-        raise ValueError("no <script type=module> with createApp(parseElements(...)) found")
+        raise ValueError("no <script type=module> with createApp(...) found")
 
+    # 3.x: parseElements(String.raw`<HTML-escaped JSON>`)
+    # 4.x: JSON.parse(String.raw`<JSON with \u003c-style escapes>`)
     elements_match = re.search(
-        r"parseElements\s*\(\s*String\.raw`(.*?)`\s*\)",
+        r"(parseElements|JSON\.parse)\s*\(\s*String\.raw`(.*?)`\s*\)",
         script_body,
         re.DOTALL,
     )
     if elements_match is None:
-        raise ValueError("could not locate parseElements(String.raw`...`) literal")
-    elements_raw = elements_match.group(1)
+        raise ValueError("could not locate the String.raw`...` element tree literal")
+    elements_raw = elements_match.group(2)
     config = _parse_config_fields(script_body)
 
-    elements_json = _html_unescape(elements_raw)
+    elements_json = _html_unescape(elements_raw) if elements_match.group(1) == "parseElements" else elements_raw
     try:
         elements_by_id_str = json.loads(elements_json)
     except json.JSONDecodeError as e:
