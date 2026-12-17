@@ -1,6 +1,6 @@
 """Parse a NiceGUI index page to extract bootstrap config + initial element tree.
 
-The NiceGUI server (v3.x) returns an HTML document whose <body> ends with a
+The NiceGUI server (v3.x; for 4.x see parse_bootstrap) returns an HTML document whose <body> ends with a
 ``<script type="module">`` block containing:
 
     const app = createApp(parseElements(String.raw`<...json...>`), {
