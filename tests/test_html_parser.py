@@ -32,6 +32,29 @@ def test_parse_sample():
     assert b.elements[1]["text"] == "hello & world"  # HTML unescape
 
 
+SAMPLE_V4 = r"""
+<!doctype html>
+<html><body>
+<script type="module">
+  const app = createApp(JSON.parse(String.raw`{"0":{"tag":"q-layout","children":[1]},"1":{"tag":"div","text":"\u003cb> \u0024 \u0060 &lt;"}}`), {
+    version: "4.2.0",
+    prefix: "",
+    query: {'client_id': 'abc-123', 'next_message_id': 0, 'implicit_handshake': True},
+    extraHeaders: {},
+    transports: ['websocket', 'polling'],
+  });
+</script>
+</body></html>
+"""
+
+
+def test_parse_sample_nicegui4():
+    b = parse_bootstrap(SAMPLE_V4)
+    assert b.version == "4.2.0"
+    assert b.client_id == "abc-123"
+    assert b.elements[1]["text"] == "<b> $ ` &lt;"  # JSON escapes only, no HTML unescape
+
+
 def test_live_server_bootstrap(hello_url):
     import urllib.request
     html = urllib.request.urlopen(hello_url, timeout=5).read().decode()
